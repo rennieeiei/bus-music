@@ -1,1 +1,191 @@
-กกสกสกมแทแทปท
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUS MUSIC</title>
+
+  <style>
+    body {
+      background: #101827;
+      color: white;
+      font-family: sans-serif;
+      text-align: center;
+      padding: 30px 15px;
+    }
+
+    h1 {
+      font-size: 32px;
+      color: #8baaff;
+    }
+
+    .container {
+      background: #1d293d;
+      padding: 25px;
+      border-radius: 20px;
+      max-width: 400px;
+      margin: 30px auto;
+    }
+
+    input {
+      width: 90%;
+      padding: 13px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 10px;
+      box-sizing: border-box;
+    }
+
+    button {
+      background: #8baaff;
+      padding: 13px 25px;
+      border: none;
+      border-radius: 10px;
+      font-weight: bold;
+      margin-top: 12px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    #message {
+      margin-top: 15px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>🎧 BUS MUSIC</h1>
+  <p>Your bus. Your music. Your queue.</p>
+
+  <div class="container">
+    <h2>ขอเพลงของคุณ 🎵</h2>
+
+    <input
+      type="text"
+      id="nickname"
+      placeholder="ชื่อเล่น"
+      maxlength="30"
+    >
+
+    <input
+      type="url"
+      id="youtubeUrl"
+      placeholder="YouTube URL"
+    >
+
+    <button id="submitButton" onclick="addSong()">
+      เพิ่มเพลงเข้าคิว
+    </button>
+
+    <div id="message"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    const SUPABASE_URL =
+      "https://rqrhuqbtauzbrvdqleun.supabase.co";
+
+    const SUPABASE_KEY =
+      "sb_publishable_6GaD20SVroWqrbDDMvYjIQ_npihfXQ4";
+
+    const db = supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    async function addSong() {
+      const nicknameInput =
+        document.getElementById("nickname");
+
+      const urlInput =
+        document.getElementById("youtubeUrl");
+
+      const button =
+        document.getElementById("submitButton");
+
+      const message =
+        document.getElementById("message");
+
+      const nickname = nicknameInput.value.trim();
+      const url = urlInput.value.trim();
+
+      if (!nickname || !url) {
+        message.textContent = "กรุณากรอกข้อมูลให้ครบ";
+        message.style.color = "#ff9999";
+        return;
+      }
+
+      let parsedUrl;
+
+      try {
+        parsedUrl = new URL(url);
+      } catch {
+        message.textContent = "ลิงก์ไม่ถูกต้อง";
+        message.style.color = "#ff9999";
+        return;
+      }
+
+      const host = parsedUrl.hostname
+        .toLowerCase()
+        .replace(/^www\./, "");
+
+      if (
+        !["youtube.com", "m.youtube.com", "youtu.be"]
+        .includes(host)
+      ) {
+        message.textContent = "กรุณาใส่ลิงก์ YouTube";
+        message.style.color = "#ff9999";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "กำลังส่งเพลง...";
+      message.textContent = "";
+
+      try {
+        const { error } = await db
+          .from("songs")
+          .insert([
+            {
+              nickname: nickname,
+              youtube_url: url
+            }
+          ]);
+
+        if (error) {
+          throw error;
+        }
+
+        message.textContent =
+          "ส่งคำขอเพลงเรียบร้อยแล้ว! 🎉";
+
+        message.style.color = "#9dffb0";
+
+        nicknameInput.value = "";
+        urlInput.value = "";
+
+      } catch (error) {
+        console.error(error);
+
+        message.textContent =
+          "ส่งเพลงไม่สำเร็จ กรุณาลองอีกครั้ง";
+
+        message.style.color = "#ff9999";
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "เพิ่มเพลงเข้าคิว";
+      }
+    }
+  </script>
+
+</body>
+</html>
