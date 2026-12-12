@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BUS MUSIC - Display</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 24px;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 22px;
+  height: calc(100vh - 48px);
+}
+
+.player-panel, .right-panel {
+  background: #1c293b;
+  border-radius: 18px;
+  padding: 20px;
+  min-height: 0;
+}
+
+.player-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+h1 { margin: 0 0 14px; }
+
+.video-area {
+  flex: 1;
+  min-height: 0;
+  background: black;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+#player {
+  width: 100%;
+  height: 100%;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 13px 22px;
+  background: #334967;
+  color: white;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+#playPauseButton, #startButton {
+  background: #2d9b75;
+}
+
+#nextButton {
+  background: #365a88;
+}
+
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.qr {
+  height: 180px;
+  border: 2px dashed #60758e;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #aabbd0;
+  font-size: 20px;
+}
+
+.queue {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.song {
+  padding: 13px;
+  background: #293b52;
+  border-radius: 10px;
+  margin-bottom: 9px;
+}
+
+.song.current {
+  border: 2px solid #35c995;
+}
+
+.song small {
+  display: block;
+  color: #aabbd0;
+  margin-top: 5px;
+}
+
+#status {
+  color: #35c995;
+  margin-top: 10px;
+}
+
+#nowPlaying {
+  color: #b8c9dc;
+  margin-top: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+  <section class="player-panel">
+    <h1>BUS MUSIC 🎵</h1>
+
+    <div class="video-area">
+      <div id="player"></div>
+    </div>
+
+    <div class="controls">
+      <button id="playPauseButton" disabled>▶ Play</button>
+      <button id="nextButton" disabled>⏭ Next</button>
+    </div>
+
+    <button id="startButton" disabled>▶ START PLAY</button>
+
+    <div id="nowPlaying">ยังไม่ได้เล่นเพลง</div>
+    <div id="status">กำลังเชื่อมต่อ...</div>
+  </section>
+
+  <aside class="right-panel">
+    <div class="qr">QR CODE</div>
+
+    <h2>🎶 Song Queue</h2>
+    <div class="queue" id="queue"></div>
+  </aside>
+
+</div>
+
+<script>
+const SUPABASE_URL =
+  "https://rqrhuqbtauzbrvdqleun.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_6GaD20SVroWqrbDDMvYjIQ_npihfXQ4";
+
+const db = supabase.createClient(
+  SUPABASE_URL.trim(),
+  SUPABASE_KEY.trim()
+);
+
+const queueElement = document.getElementById("queue");
+const statusElement = document.getElementById("status");
+const nowPlaying = document.getElementById("nowPlaying");
+
+const playPauseButton = document.getElementById("playPauseButton");
+const nextButton = document.getElementById("nextButton");
+const startButton = document.getElementById("startButton");
+
+let songs = [];
+let playedIds = new Set();
+let currentSongId = null;
+let player = null;
+let playerReady = false;
+let started = false;
+let deletingIds = new Set();
+let advancing = false;
+
+function getVideoId(url) {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace("www.", "");
+
+    if (host === "youtu.be") {
+      return parsed.pathname.slice(1);
+    }
+
+    if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "music.youtube.com"
+    ) {
+      if (parsed.pathname === "/watch") {
+        return parsed.searchParams.get("v");
+      }
+
+      const parts = parsed.pathname.split("/");
+
+      if (["embed", "shorts", "live"].includes(parts[1])) {
+        return parts[2];
+      }
+    }
+  } catch (error) {
+    return null;
+  }
+
+  return null;
+}
+
+function renderQueue() {
+  queueElement.innerHTML = "";
+
+  songs.forEach(song => {
+    const item = document.createElement("div");
+    item.className = "song";
+
+    if (song.id === currentSongId) {
+      item.classList.add("current");
+    }
+
+    const name = document.createElement("strong");
+    name.textContent = song.nickname;
+
+    const detail = document.createElement("small");
+    detail.textContent =
+      song.id === currentSongId
+        ? "▶ กำลังเล่น"
+        : "รอเล่น";
+
+    item.appendChild(name);
+    item.appendChild(detail);
+    queueElement.appendChild(item);
+  });
+}
+
+function updateControls() {
+  playPauseButton.disabled = !started || !playerReady;
+  nextButton.disabled = !started || !playerReady || songs.length === 0;
+  startButton.disabled =
+    !playerReady || songs.length === 0 || started;
+}
+
+async function loadQueue() {
+  try {
+    const { data, error } = await db
+      .from("songs")
+      .select("id, nickname, youtube_url, status, created_at")
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    songs = data.filter(song =>
+      song.status !== "rejected" &&
+      !deletingIds.has(song.id)
+    );
+
+    renderQueue();
+    updateControls();
+
+    statusElement.textContent = "● Connected";
+    statusElement.style.color = "#35c995";
+
+  } catch (error) {
+    console.error("Queue error:", error);
+
+    statusElement.textContent =
+      "● CONNECTION ERROR: " + error.message;
+
+    statusElement.style.color = "#ff7777";
+  }
+}
+
+function playSong(song) {
+  if (!song || !playerReady) return;
+
+  const videoId = getVideoId(song.youtube_url);
+
+  if (!videoId) {
+    playedIds.add(song.id);
+    currentSongId = song.id;
+    finishCurrentSong();
+    return;
+  }
+
+  if (currentSongId !== null && currentSongId !== song.id) {
+    playedIds.add(currentSongId);
+  }
+
+  currentSongId = song.id;
+
+  nowPlaying.textContent =
+    "กำลังเล่นเพลงที่ขอโดย: " + song.nickname;
+
+  renderQueue();
+  updateControls();
+
+  player.loadVideoById(videoId);
+  playPauseButton.textContent = "⏸ Pause";
+}
+
+function playNext() {
+  if (advancing) return;
+
+  const currentIndex = songs.findIndex(
+    song => song.id === currentSongId
+  );
+
+  for (let i = currentIndex + 1; i < songs.length; i++) {
+    if (
+      getVideoId(songs[i].youtube_url) &&
+      !playedIds.has(songs[i].id)
+    ) {
+      playSong(songs[i]);
+      return;
+    }
+  }
+
+  nowPlaying.textContent = "จบคิวเพลงแล้ว 🎵";
+  renderQueue();
+  updateControls();
+}
+
+async function deleteFinishedSong(id) {
+  if (id === null || deletingIds.has(id)) return;
+
+  deletingIds.add(id);
+
+  const { error } = await db
+    .from("songs")
+    .delete()
+    .eq("id", id);
+
+  deletingIds.delete(id);
+
+  if (error) {
+    console.error("Delete error:", error);
+    statusElement.textContent =
+      "● DELETE ERROR: " + error.message;
+    statusElement.style.color = "#ff7777";
+  }
+
+  await loadQueue();
+}
+
+async function finishCurrentSong() {
+  if (advancing || currentSongId === null) return;
+
+  advancing = true;
+
+  const finishedId = currentSongId;
+  playedIds.add(finishedId);
+
+  await deleteFinishedSong(finishedId);
+
+  advancing = false;
+  playNext();
+}
+
+function startPlayback() {
+  if (!playerReady || songs.length === 0) return;
+
+  started = true;
+  updateControls();
+  playNext();
+}
+
+nextButton.addEventListener("click", async () => {
+  if (currentSongId !== null) {
+    const oldId = currentSongId;
+    playedIds.add(oldId);
+    currentSongId = null;
+    await deleteFinishedSong(oldId);
+  }
+
+  playNext();
+});
+
+startButton.addEventListener("click", startPlayback);
+
+playPauseButton.addEventListener("click", () => {
+  if (!playerReady) return;
+
+  const state = player.getPlayerState();
+
+  if (state === YT.PlayerState.PLAYING) {
+    player.pauseVideo();
+    playPauseButton.textContent = "▶ Play";
+  } else {
+    player.playVideo();
+    playPauseButton.textContent = "⏸ Pause";
+  }
+});
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player("player", {
+    width: "100%",
+    height: "100%",
+
+    playerVars: {
+      autoplay: 0,
+      controls: 1,
+      rel: 0
+    },
+
+    events: {
+      onReady: () => {
+        playerReady = true;
+        statusElement.textContent = "● Player ready";
+        updateControls();
+      },
+
+      onStateChange: event => {
+        if (
+          event.data === YT.PlayerState.ENDED &&
+          started
+        ) {
+          finishCurrentSong();
+        }
+      },
+
+      onError: () => {
+        finishCurrentSong();
+      }
+    }
+  });
+}
+
+window.onYouTubeIframeAPIReady =
+  onYouTubeIframeAPIReady;
+
+loadQueue();
+setInterval(loadQueue, 5000);
+</script>
+
+</body>
+</html>
