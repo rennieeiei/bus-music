@@ -195,6 +195,8 @@ let playerReady = false;
 let started = false;
 let deletingIds = new Set();
 let advancing = false;
+let realtimeReady = false;
+let queueLoadNumber = 0;
 
 function getVideoId(url) {
   try {
@@ -261,6 +263,8 @@ function updateControls() {
 }
 
 async function loadQueue() {
+  const thisLoad = ++queueLoadNumber;
+
   try {
     const { data, error } = await db
       .from("songs")
@@ -268,6 +272,9 @@ async function loadQueue() {
       .order("created_at", { ascending: true });
 
     if (error) throw error;
+
+    // ป้องกันผลโหลดเก่ามาทับผลโหลดใหม่
+    if (thisLoad !== queueLoadNumber) return;
 
     songs = data.filter(song =>
       song.status !== "rejected" &&
@@ -277,17 +284,72 @@ async function loadQueue() {
     renderQueue();
     updateControls();
 
-    statusElement.textContent = "● Connected";
+    statusElement.textContent = realtimeReady
+      ? "● LIVE - Realtime Connected"
+      : "● Connected - กำลังเชื่อม Realtime";
+
     statusElement.style.color = "#35c995";
 
   } catch (error) {
     console.error("Queue error:", error);
+
+    if (thisLoad !== queueLoadNumber) return;
 
     statusElement.textContent =
       "● CONNECTION ERROR: " + error.message;
 
     statusElement.style.color = "#ff7777";
   }
+}
+
+// ระบบรับการเปลี่ยนแปลงจาก Supabase ทันที
+function connectRealtime() {
+  db
+    .channel("bus-music-live-queue")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "songs"
+      },
+      payload => {
+        console.log("Realtime event:", payload);
+
+        loadQueue();
+      }
+    )
+    .subscribe(status => {
+      console.log("Realtime status:", status);
+
+      if (status === "SUBSCRIBED") {
+        realtimeReady = true;
+
+        statusElement.textContent =
+          "● LIVE - Realtime Connected";
+
+        statusElement.style.color = "#35c995";
+
+        // โหลดคิวอีกครั้งหลังเชื่อมต่อสำเร็จ
+        loadQueue();
+      }
+
+      if (
+        status === "CHANNEL_ERROR" ||
+        status === "TIMED_OUT"
+      ) {
+        realtimeReady = false;
+
+        statusElement.textContent =
+          "● REALTIME CONNECTION ERROR";
+
+        statusElement.style.color = "#ff7777";
+      }
+
+      if (status === "CLOSED") {
+        realtimeReady = false;
+      }
+    });
 }
 
 function playSong(song) {
@@ -354,8 +416,10 @@ async function deleteFinishedSong(id) {
 
   if (error) {
     console.error("Delete error:", error);
+
     statusElement.textContent =
       "● DELETE ERROR: " + error.message;
+
     statusElement.style.color = "#ff7777";
   }
 
@@ -385,6 +449,8 @@ function startPlayback() {
 }
 
 nextButton.addEventListener("click", async () => {
+  if (advancing) return;
+
   if (currentSongId !== null) {
     const oldId = currentSongId;
     playedIds.add(oldId);
@@ -425,8 +491,8 @@ function onYouTubeIframeAPIReady() {
     events: {
       onReady: () => {
         playerReady = true;
-        statusElement.textContent = "● Player ready";
         updateControls();
+        loadQueue();
       },
 
       onStateChange: event => {
@@ -448,8 +514,10 @@ function onYouTubeIframeAPIReady() {
 window.onYouTubeIframeAPIReady =
   onYouTubeIframeAPIReady;
 
+// โหลดคิวเริ่มต้น แล้วเปิดการเชื่อมต่อ Realtime
 loadQueue();
-setInterval(loadQueue, 5000);
+connectRealtime();
+
 </script>
 
 </body>
