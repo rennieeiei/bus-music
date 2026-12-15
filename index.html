@@ -4,15 +4,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
   <title>BUS MUSIC</title>
 
   <style>
+    * { box-sizing: border-box; }
+
     body {
       background: #101827;
       color: white;
       font-family: sans-serif;
       text-align: center;
       padding: 30px 15px;
+      margin: 0;
     }
 
     h1 {
@@ -28,13 +32,13 @@
       margin: 30px auto;
     }
 
-    input {
+    input, select {
       width: 90%;
       padding: 13px;
       margin: 8px 0;
       border: none;
       border-radius: 10px;
-      box-sizing: border-box;
+      font-size: 15px;
     }
 
     button {
@@ -55,24 +59,181 @@
     #message {
       margin-top: 15px;
       font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      background: #101827;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .welcome-card {
+      width: 100%;
+      max-width: 420px;
+      background: #1d293d;
+      padding: 30px 24px;
+      border-radius: 22px;
+      text-align: center;
+    }
+
+    .welcome-icon {
+      font-size: 55px;
+      margin-bottom: 15px;
+    }
+
+    .welcome-card h2 {
+      color: #8baaff;
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .welcome-subtitle {
+      color: #aab8d0;
+      font-size: 14px;
+      margin-bottom: 30px;
+    }
+
+    .welcome-card h3 {
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .welcome-step {
+      display: flex;
+      text-align: left;
+      gap: 12px;
+      margin: 20px 0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .step-number {
+      color: #8baaff;
+      font-weight: bold;
+      min-width: 25px;
+    }
+
+    .welcome-card button {
+      width: 100%;
+      margin-top: 25px;
+      padding: 16px;
+      font-size: 16px;
+    }
+
+    .welcome-footer {
+      color: #71819a;
+      font-size: 11px;
+      margin-top: 22px;
+    }
+
+    @media (max-height: 650px) {
+      .welcome-card { padding: 20px; }
+      .welcome-icon {
+        font-size: 38px;
+        margin-bottom: 8px;
+      }
+      .welcome-step { margin: 12px 0; }
     }
   </style>
 </head>
 
 <body>
 
+  <!-- WELCOME -->
+
+  <div id="welcomeOverlay" class="welcome-overlay">
+    <div class="welcome-card">
+
+      <div class="welcome-icon">🎧</div>
+      <h2>WELCOME TO BUS MUSIC</h2>
+
+      <p class="welcome-subtitle">
+        Your Bus. Your Music. Your Queue.
+      </p>
+
+      <h3>วิธีการใช้งาน</h3>
+
+      <div class="welcome-step">
+        <span class="step-number">01</span>
+        <span>เลือกประเภทผู้ใช้งาน</span>
+      </div>
+
+      <div class="welcome-step">
+        <span class="step-number">02</span>
+        <span>เลือกห้องเรียน (เฉพาะนักเรียน)</span>
+      </div>
+
+      <div class="welcome-step">
+        <span class="step-number">03</span>
+        <span>เลือกชื่อของคุณ</span>
+      </div>
+
+      <div class="welcome-step">
+        <span class="step-number">04</span>
+        <span>วางลิงก์ YouTube แล้วเพิ่มเพลงเข้าคิว</span>
+      </div>
+
+      <div class="welcome-step">
+        <span class="step-number">05</span>
+        <span>แต่ละคนสามารถมีเพลงในคิวได้สูงสุด 5 เพลง</span>
+      </div>
+
+      <div class="welcome-step">
+        <span class="step-number">06</span>
+        <span>เว้นระยะเวลาอย่างน้อย 10 วินาทีต่อการส่งเพลงแต่ละครั้ง</span>
+      </div>
+
+      <button onclick="closeWelcome()">
+        เข้าใจแล้ว · เริ่มใช้งาน
+      </button>
+
+      <div class="welcome-footer">
+        BUS MUSIC · Enjoy your journey
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MAIN PAGE -->
+
   <h1>🎧 BUS MUSIC</h1>
   <p>Your bus. Your music. Your queue.</p>
 
   <div class="container">
+
     <h2>ขอเพลงของคุณ 🎵</h2>
 
-    <input
-      type="text"
-      id="nickname"
-      placeholder="ชื่อเล่น"
-      maxlength="30"
-    >
+    <p>เลือกประเภทผู้ใช้งาน</p>
+
+    <select id="role" disabled>
+      <option value="">กรุณาเลือก</option>
+      <option value="teacher">ครู</option>
+      <option value="student">นักเรียน</option>
+    </select>
+
+    <div id="roomSection" hidden>
+      <p>เลือกห้องเรียน</p>
+
+      <select id="room" disabled>
+        <option value="">-- เลือกห้องเรียน --</option>
+      </select>
+    </div>
+
+    <p>เลือกชื่อ</p>
+
+    <select id="nickname" disabled>
+      <option value="">-- เลือกประเภทก่อน --</option>
+    </select>
 
     <input
       type="url"
@@ -80,16 +241,25 @@
       placeholder="YouTube URL"
     >
 
-    <button id="submitButton" onclick="addSong()">
+    <button id="submitButton" onclick="addSong()" disabled>
       เพิ่มเพลงเข้าคิว
     </button>
 
     <div id="message"></div>
+
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
+    // WELCOME
+
+    function closeWelcome() {
+      document.getElementById("welcomeOverlay").style.display = "none";
+    }
+
+    // SUPABASE
+
     const SUPABASE_URL =
       "https://rqrhuqbtauzbrvdqleun.supabase.co";
 
@@ -101,90 +271,327 @@
       SUPABASE_KEY
     );
 
-    async function addSong() {
-      const nicknameInput =
-        document.getElementById("nickname");
+    // ELEMENTS
 
-      const urlInput =
-        document.getElementById("youtubeUrl");
+    const roleSelect = document.getElementById("role");
+    const roomSection = document.getElementById("roomSection");
+    const roomSelect = document.getElementById("room");
+    const nameSelect = document.getElementById("nickname");
+    const urlInput = document.getElementById("youtubeUrl");
+    const button = document.getElementById("submitButton");
+    const message = document.getElementById("message");
 
-      const button =
-        document.getElementById("submitButton");
+    let selectedPassengerId = null;
+    let cooldownUntil = 0;
+    let countdownInterval = null;
 
-      const message =
-        document.getElementById("message");
+    // MESSAGE
 
-      const nickname = nicknameInput.value.trim();
-      const url = urlInput.value.trim();
+    function showMessage(text, color = "#ff9999") {
+      message.textContent = text;
+      message.style.color = color;
+    }
 
-      if (!nickname || !url) {
-        message.textContent = "กรุณากรอกข้อมูลให้ครบ";
-        message.style.color = "#ff9999";
-        return;
+    // COUNTDOWN
+
+    function startCountdown(seconds = 10) {
+      cooldownUntil = Date.now() + seconds * 1000;
+
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
       }
 
-      let parsedUrl;
+      updateCountdown();
+
+      countdownInterval = setInterval(() => {
+        updateCountdown();
+      }, 200);
+    }
+
+    function updateCountdown() {
+      const remaining = Math.max(
+        0,
+        Math.ceil((cooldownUntil - Date.now()) / 1000)
+      );
+
+      if (remaining > 0) {
+        button.disabled = true;
+        button.textContent = `รออีก ${remaining} วินาที...`;
+      } else {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+
+        button.disabled = !selectedPassengerId;
+        button.textContent = "เพิ่มเพลงเข้าคิว";
+      }
+    }
+
+    // LOAD ROOMS
+
+    async function loadRooms() {
+      roomSelect.disabled = true;
+      roomSelect.innerHTML =
+        '<option value="">-- เลือกห้องเรียน --</option>';
 
       try {
-        parsedUrl = new URL(url);
-      } catch {
-        message.textContent = "ลิงก์ไม่ถูกต้อง";
-        message.style.color = "#ff9999";
+        const { data, error } = await db
+          .from("passengers")
+          .select("room")
+          .eq("role", "student")
+          .order("room");
+
+        if (error) throw error;
+
+        const rooms = [...new Set(data.map(item => item.room))];
+
+        rooms.forEach(room => {
+          const option = document.createElement("option");
+          option.value = room;
+          option.textContent = room;
+          roomSelect.appendChild(option);
+        });
+
+        roomSelect.disabled = false;
+
+      } catch (error) {
+        console.error(error);
+        showMessage("โหลดห้องเรียนไม่สำเร็จ");
+      }
+    }
+
+    // LOAD NAMES
+
+    async function loadNames() {
+      const role = roleSelect.value;
+
+      nameSelect.disabled = true;
+      selectedPassengerId = null;
+      button.disabled = true;
+      button.textContent = "เพิ่มเพลงเข้าคิว";
+      showMessage("");
+
+      if (!role) {
+        nameSelect.innerHTML =
+          '<option value="">-- เลือกประเภทก่อน --</option>';
         return;
       }
 
-      const host = parsedUrl.hostname
-        .toLowerCase()
-        .replace(/^www\./, "");
+      if (role === "student" && !roomSelect.value) {
+        nameSelect.innerHTML =
+          '<option value="">-- เลือกห้องก่อน --</option>';
+        return;
+      }
 
-      if (
-        !["youtube.com", "m.youtube.com", "youtu.be"]
-        .includes(host)
-      ) {
-        message.textContent = "กรุณาใส่ลิงก์ YouTube";
-        message.style.color = "#ff9999";
+      nameSelect.innerHTML =
+        '<option value="">-- กำลังโหลดรายชื่อ --</option>';
+
+      try {
+        let query = db
+          .from("passengers")
+          .select("id, nickname")
+          .eq("role", role);
+
+        if (role === "student") {
+          query = query.eq("room", roomSelect.value);
+        }
+
+        const { data, error } = await query.order("nickname");
+
+        if (error) throw error;
+
+        nameSelect.innerHTML =
+          '<option value="">-- เลือกชื่อ --</option>';
+
+        data.forEach(person => {
+          const option = document.createElement("option");
+          option.value = person.id;
+          option.textContent = person.nickname;
+          nameSelect.appendChild(option);
+        });
+
+        nameSelect.disabled = data.length === 0;
+
+        if (data.length === 0) {
+          nameSelect.innerHTML =
+            '<option value="">-- ไม่พบรายชื่อ --</option>';
+          showMessage("ไม่พบรายชื่อในประเภทนี้");
+        }
+
+      } catch (error) {
+        console.error(error);
+
+        nameSelect.innerHTML =
+          '<option value="">โหลดรายชื่อไม่สำเร็จ</option>';
+
+        showMessage("ไม่สามารถโหลดรายชื่อได้");
+      }
+    }
+
+    // ROLE CHANGE
+
+    roleSelect.addEventListener("change", async function() {
+      selectedPassengerId = null;
+      button.disabled = true;
+      button.textContent = "เพิ่มเพลงเข้าคิว";
+      showMessage("");
+
+      roomSelect.value = "";
+
+      if (this.value === "student") {
+        roomSection.hidden = false;
+
+        nameSelect.innerHTML =
+          '<option value="">-- เลือกห้องก่อน --</option>';
+
+        nameSelect.disabled = true;
+
+      } else if (this.value === "teacher") {
+        roomSection.hidden = true;
+
+        nameSelect.innerHTML =
+          '<option value="">-- กำลังโหลดรายชื่อ --</option>';
+
+        nameSelect.disabled = true;
+
+        await loadNames();
+
+      } else {
+        roomSection.hidden = true;
+
+        nameSelect.innerHTML =
+          '<option value="">-- เลือกประเภทก่อน --</option>';
+
+        nameSelect.disabled = true;
+      }
+    });
+
+    // ROOM CHANGE
+
+    roomSelect.addEventListener("change", function() {
+      loadNames();
+    });
+
+    // NAME CHANGE
+
+    nameSelect.addEventListener("change", function() {
+      selectedPassengerId = this.value || null;
+
+      button.disabled =
+        !selectedPassengerId || cooldownUntil > Date.now();
+
+      showMessage("");
+    });
+
+    // YOUTUBE VALIDATION
+
+    function isValidYouTubeUrl(url) {
+      try {
+        const parsed = new URL(url);
+
+        const host = parsed.hostname
+          .toLowerCase()
+          .replace(/^www\./, "");
+
+        return [
+          "youtube.com",
+          "m.youtube.com",
+          "youtu.be"
+        ].includes(host);
+
+      } catch {
+        return false;
+      }
+    }
+
+    // ADD SONG
+
+    async function addSong() {
+      const passengerId = selectedPassengerId;
+      const url = urlInput.value.trim();
+
+      if (cooldownUntil > Date.now()) {
+        updateCountdown();
+        return;
+      }
+
+      if (!passengerId) {
+        showMessage("กรุณาเลือกชื่อก่อน");
+        return;
+      }
+
+      if (!url) {
+        showMessage("กรุณาใส่ลิงก์เพลง");
+        return;
+      }
+
+      if (!isValidYouTubeUrl(url)) {
+        showMessage("กรุณาใส่ลิงก์ YouTube");
         return;
       }
 
       button.disabled = true;
       button.textContent = "กำลังส่งเพลง...";
-      message.textContent = "";
+      showMessage("");
 
       try {
-        const { error } = await db
-          .from("songs")
-          .insert([
-            {
-              nickname: nickname,
-              youtube_url: url
-            }
-          ]);
+        const { data, error } = await db.rpc(
+          "submit_song",
+          {
+            p_passenger_id: passengerId,
+            p_youtube_url: url
+          }
+        );
 
-        if (error) {
-          throw error;
-        }
+        if (error) throw error;
 
-        message.textContent =
-          "ส่งคำขอเพลงเรียบร้อยแล้ว! 🎉";
+        showMessage(
+          `ส่งเพลงสำเร็จ! 🎉 ตอนนี้มี ${data.queue_count}/5 เพลงในคิว`,
+          "#9dffb0"
+        );
 
-        message.style.color = "#9dffb0";
-
-        nicknameInput.value = "";
         urlInput.value = "";
+        startCountdown(10);
 
       } catch (error) {
         console.error(error);
 
-        message.textContent =
-          "ส่งเพลงไม่สำเร็จ กรุณาลองอีกครั้ง";
+        const errorText = error.message || "";
 
-        message.style.color = "#ff9999";
+        if (errorText.includes("QUEUE_LIMIT_REACHED")) {
+          showMessage("คุณมีเพลงในคิวครบ 5 เพลงแล้ว");
+
+        } else if (errorText.includes("COOLDOWN_ACTIVE")) {
+          showMessage("ยังติด cooldown กรุณารอสักครู่");
+          startCountdown(10);
+
+        } else if (errorText.includes("PASSENGER_NOT_FOUND")) {
+          showMessage("ไม่พบรายชื่อ กรุณาเลือกชื่อใหม่");
+
+        } else if (errorText.includes("INVALID_YOUTUBE_URL")) {
+          showMessage("ลิงก์ YouTube ไม่ถูกต้อง");
+
+        } else {
+          showMessage("ส่งเพลงไม่สำเร็จ กรุณาลองอีกครั้ง");
+        }
 
       } finally {
-        button.disabled = false;
-        button.textContent = "เพิ่มเพลงเข้าคิว";
+        if (cooldownUntil > Date.now()) {
+          updateCountdown();
+        } else {
+          button.disabled = !selectedPassengerId;
+          button.textContent = "เพิ่มเพลงเข้าคิว";
+        }
       }
     }
+
+    // INITIALIZE
+
+    async function initialize() {
+      await loadRooms();
+      roleSelect.disabled = false;
+    }
+
+    initialize();
   </script>
 
 </body>
