@@ -193,6 +193,11 @@
         <span>เว้นระยะเวลาอย่างน้อย 10 วินาทีต่อการส่งเพลงแต่ละครั้ง</span>
       </div>
 
+      <div class="welcome-step">
+        <span class="step-number">07</span>
+        <span>ไม่สามารถขอเพลงซ้ำกับเพลงที่มีอยู่ในระบบได้</span>
+      </div>
+
       <button onclick="closeWelcome()">
         เข้าใจแล้ว · เริ่มใช้งาน
       </button>
@@ -557,7 +562,13 @@
 
         const errorText = error.message || "";
 
-        if (errorText.includes("QUEUE_LIMIT_REACHED")) {
+        if (errorText.includes("DUPLICATE_SONG")) {
+          showMessage("เพลงนี้มีคนขอไปแล้ว! ลองเลือกเพลงอื่น 🎵");
+
+        } else if (errorText.includes("QUEUE_FULL")) {
+          showMessage("คิวเพลงเต็มแล้ว กรุณารอให้มีเพลงจบก่อน");
+
+        } else if (errorText.includes("QUEUE_LIMIT_REACHED")) {
           showMessage("คุณมีเพลงในคิวครบ 5 เพลงแล้ว");
 
         } else if (errorText.includes("COOLDOWN_ACTIVE")) {
