@@ -84,6 +84,16 @@ button:disabled {
   background: #365a88;
 }
 
+#endTripButton {
+  margin-top: 12px;
+  background: #a83f4b;
+  width: 100%;
+}
+
+#endTripButton:hover {
+  background: #d34d5b;
+}
+
 .right-panel {
   display: flex;
   flex-direction: column;
@@ -118,10 +128,33 @@ button:disabled {
   border: 2px solid #35c995;
 }
 
+.song-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.song-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .song small {
   display: block;
   color: #aabbd0;
   margin-top: 5px;
+}
+
+.delete-button {
+  background: #a83f4b;
+  padding: 9px 12px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.delete-button:hover {
+  background: #d34d5b;
 }
 
 #status {
@@ -132,6 +165,123 @@ button:disabled {
 #nowPlaying {
   color: #b8c9dc;
   margin-top: 8px;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+  backdrop-filter: blur(5px);
+}
+
+.modal-overlay.show {
+  display: flex;
+}
+
+.delete-modal {
+  width: 100%;
+  max-width: 390px;
+  background: #1c293b;
+  border: 1px solid #40516a;
+  border-radius: 22px;
+  padding: 28px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.4);
+  animation: modalPop .2s ease;
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.delete-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: rgba(220, 70, 85, .15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+
+.delete-modal h2 {
+  margin: 0 0 12px;
+  font-size: 25px;
+}
+
+.delete-modal p {
+  color: #aabbd0;
+  margin: 7px 0;
+}
+
+#deleteSongName {
+  display: block;
+  color: #35c995;
+  font-size: 19px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.modal-actions button {
+  flex: 1;
+}
+
+#cancelDelete, #cancelEndTrip {
+  background: #334967;
+}
+
+#confirmDelete, #confirmEndTrip {
+  background: #c44755;
+}
+
+#confirmDelete:hover, #confirmEndTrip:hover {
+  background: #e05262;
+}
+
+#endTripModal .delete-icon {
+  background: rgba(220, 70, 85, .15);
+}
+
+@media (max-width: 750px) {
+  body { padding: 12px; }
+
+  .layout {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .player-panel {
+    min-height: 480px;
+  }
+
+  .video-area {
+    min-height: 260px;
+  }
+
+  .right-panel {
+    min-height: 400px;
+  }
 }
 </style>
 </head>
@@ -153,6 +303,7 @@ button:disabled {
     </div>
 
     <button id="startButton" disabled>▶ START PLAY</button>
+    <button id="endTripButton">🔴 จบทริป</button>
 
     <div id="nowPlaying">ยังไม่ได้เล่นเพลง</div>
     <div id="status">กำลังเชื่อมต่อ...</div>
@@ -160,17 +311,55 @@ button:disabled {
 
   <aside class="right-panel">
     <div class="qr">
-  <img
-    src="bus_music_qr.png"
-    alt="BUS MUSIC QR Code"
-    style="width:160px;height:160px;object-fit:contain;"
-  >
-</div>
+      <img
+        src="bus_music_qr.png"
+        alt="BUS MUSIC QR Code"
+        style="width:160px;height:160px;object-fit:contain;"
+      >
+    </div>
 
     <h2>🎶 Song Queue</h2>
     <div class="queue" id="queue"></div>
   </aside>
 
+</div>
+
+<!-- Delete song confirmation -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="delete-modal">
+    <div class="delete-icon">🗑️</div>
+
+    <h2>ลบเพลงนี้?</h2>
+
+    <p>คุณต้องการนำเพลงของ</p>
+    <strong id="deleteSongName">-</strong>
+    <p>ออกจากคิวเพลงใช่ไหม?</p>
+
+    <div class="modal-actions">
+      <button id="cancelDelete">ยกเลิก</button>
+      <button id="confirmDelete">ลบเพลง</button>
+    </div>
+  </div>
+</div>
+
+<!-- End trip confirmation -->
+<div class="modal-overlay" id="endTripModal">
+  <div class="delete-modal">
+    <div class="delete-icon">🚌</div>
+
+    <h2>จบทริปนี้?</h2>
+
+    <p>ระบบจะหยุดเพลงและลบเพลงทั้งหมด</p>
+    <p>รวมถึงเพลงที่กำลังเล่นและเพลงที่รออยู่</p>
+    <p style="color:#ff7777;">
+      การดำเนินการนี้ไม่สามารถย้อนกลับได้
+    </p>
+
+    <div class="modal-actions">
+      <button id="cancelEndTrip">ยกเลิก</button>
+      <button id="confirmEndTrip">ยืนยันจบทริป</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -193,6 +382,16 @@ const playPauseButton = document.getElementById("playPauseButton");
 const nextButton = document.getElementById("nextButton");
 const startButton = document.getElementById("startButton");
 
+const deleteModal = document.getElementById("deleteModal");
+const deleteSongName = document.getElementById("deleteSongName");
+const cancelDelete = document.getElementById("cancelDelete");
+const confirmDelete = document.getElementById("confirmDelete");
+
+const endTripButton = document.getElementById("endTripButton");
+const endTripModal = document.getElementById("endTripModal");
+const cancelEndTrip = document.getElementById("cancelEndTrip");
+const confirmEndTrip = document.getElementById("confirmEndTrip");
+
 let songs = [];
 let playedIds = new Set();
 let currentSongId = null;
@@ -203,6 +402,8 @@ let deletingIds = new Set();
 let advancing = false;
 let realtimeReady = false;
 let queueLoadNumber = 0;
+let pendingDeleteSong = null;
+let endingTrip = false;
 
 function getVideoId(url) {
   try {
@@ -235,6 +436,158 @@ function getVideoId(url) {
   return null;
 }
 
+/* Delete song modal */
+function openDeleteModal(song) {
+  pendingDeleteSong = song;
+  deleteSongName.textContent = song.nickname;
+  deleteModal.classList.add("show");
+}
+
+function closeDeleteModal() {
+  deleteModal.classList.remove("show");
+  pendingDeleteSong = null;
+}
+
+cancelDelete.addEventListener("click", closeDeleteModal);
+
+deleteModal.addEventListener("click", event => {
+  if (event.target === deleteModal) {
+    closeDeleteModal();
+  }
+});
+
+/* End trip modal */
+endTripButton.addEventListener("click", () => {
+  if (endingTrip) return;
+  endTripModal.classList.add("show");
+});
+
+cancelEndTrip.addEventListener("click", () => {
+  if (endingTrip) return;
+  endTripModal.classList.remove("show");
+});
+
+endTripModal.addEventListener("click", event => {
+  if (event.target === endTripModal && !endingTrip) {
+    endTripModal.classList.remove("show");
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    if (!endingTrip) {
+      closeDeleteModal();
+      endTripModal.classList.remove("show");
+    }
+  }
+});
+
+/* Confirm delete song */
+confirmDelete.addEventListener("click", async () => {
+  if (!pendingDeleteSong || endingTrip) return;
+
+  const song = pendingDeleteSong;
+  closeDeleteModal();
+
+  if (deletingIds.has(song.id)) return;
+
+  if (song.id === currentSongId) {
+    if (advancing) return;
+
+    advancing = true;
+    playedIds.add(song.id);
+    currentSongId = null;
+
+    if (playerReady) {
+      player.stopVideo();
+    }
+
+    nowPlaying.textContent = "กำลังเปลี่ยนเพลง...";
+
+    await deleteFinishedSong(song.id);
+
+    advancing = false;
+
+    if (started) {
+      playNext();
+    } else {
+      nowPlaying.textContent = "ยังไม่ได้เล่นเพลง";
+    }
+
+    return;
+  }
+
+  await deleteFinishedSong(song.id);
+});
+
+/* Confirm end trip */
+confirmEndTrip.addEventListener("click", async () => {
+  if (endingTrip) return;
+
+  endingTrip = true;
+  confirmEndTrip.disabled = true;
+  endTripButton.disabled = true;
+  confirmEndTrip.textContent = "กำลังจบทริป...";
+
+  try {
+    // หยุดการเล่นเพลง
+    if (playerReady) {
+      player.stopVideo();
+    }
+
+    // รีเซ็ตสถานะเครื่องเล่น
+    started = false;
+    currentSongId = null;
+    playedIds.clear();
+    advancing = false;
+
+    nowPlaying.textContent = "กำลังจบทริป...";
+    updateControls();
+
+    // ลบเพลงทั้งหมดจากฐานข้อมูล
+    const { error } = await db
+      .from("songs")
+      .delete()
+      .not("id", "is", null);
+
+    if (error) throw error;
+
+    // ล้างข้อมูลคิวบนหน้าเว็บ
+    songs = [];
+    deletingIds.clear();
+
+    // ยกเลิกการโหลดคิวเก่าที่ยังไม่เสร็จ
+    queueLoadNumber++;
+
+    renderQueue();
+
+    nowPlaying.textContent = "จบทริปแล้ว 🚌";
+    statusElement.textContent = "● TRIP ENDED";
+    statusElement.style.color = "#35c995";
+
+    endTripModal.classList.remove("show");
+
+    updateControls();
+
+  } catch (error) {
+    console.error("End trip error:", error);
+
+    statusElement.textContent =
+      "● END TRIP ERROR: " + error.message;
+
+    statusElement.style.color = "#ff7777";
+
+    await loadQueue();
+
+  } finally {
+    endingTrip = false;
+    confirmEndTrip.disabled = false;
+    endTripButton.disabled = false;
+    confirmEndTrip.textContent = "ยืนยันจบทริป";
+  }
+});
+
+/* Render queue */
 function renderQueue() {
   queueElement.innerHTML = "";
 
@@ -246,6 +599,12 @@ function renderQueue() {
       item.classList.add("current");
     }
 
+    const row = document.createElement("div");
+    row.className = "song-row";
+
+    const info = document.createElement("div");
+    info.className = "song-info";
+
     const name = document.createElement("strong");
     name.textContent = song.nickname;
 
@@ -255,8 +614,23 @@ function renderQueue() {
         ? "▶ กำลังเล่น"
         : "รอเล่น";
 
-    item.appendChild(name);
-    item.appendChild(detail);
+    info.appendChild(name);
+    info.appendChild(detail);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-button";
+    deleteButton.textContent = "🗑️ ลบ";
+    deleteButton.disabled =
+      deletingIds.has(song.id) || endingTrip;
+
+    deleteButton.addEventListener("click", () => {
+      openDeleteModal(song);
+    });
+
+    row.appendChild(info);
+    row.appendChild(deleteButton);
+
+    item.appendChild(row);
     queueElement.appendChild(item);
   });
 }
@@ -265,10 +639,13 @@ function updateControls() {
   playPauseButton.disabled = !started || !playerReady;
   nextButton.disabled = !started || !playerReady || songs.length === 0;
   startButton.disabled =
-    !playerReady || songs.length === 0 || started;
+    !playerReady || songs.length === 0 || started || endingTrip;
 }
 
+/* Load queue */
 async function loadQueue() {
+  if (endingTrip) return;
+
   const thisLoad = ++queueLoadNumber;
 
   try {
@@ -279,8 +656,7 @@ async function loadQueue() {
 
     if (error) throw error;
 
-    // ป้องกันผลโหลดเก่ามาทับผลโหลดใหม่
-    if (thisLoad !== queueLoadNumber) return;
+    if (thisLoad !== queueLoadNumber || endingTrip) return;
 
     songs = data.filter(song =>
       song.status !== "rejected" &&
@@ -308,7 +684,7 @@ async function loadQueue() {
   }
 }
 
-// ระบบรับการเปลี่ยนแปลงจาก Supabase ทันที
+/* Realtime */
 function connectRealtime() {
   db
     .channel("bus-music-live-queue")
@@ -321,7 +697,6 @@ function connectRealtime() {
       },
       payload => {
         console.log("Realtime event:", payload);
-
         loadQueue();
       }
     )
@@ -336,7 +711,6 @@ function connectRealtime() {
 
         statusElement.style.color = "#35c995";
 
-        // โหลดคิวอีกครั้งหลังเชื่อมต่อสำเร็จ
         loadQueue();
       }
 
@@ -358,8 +732,9 @@ function connectRealtime() {
     });
 }
 
+/* Play song */
 function playSong(song) {
-  if (!song || !playerReady) return;
+  if (!song || !playerReady || endingTrip) return;
 
   const videoId = getVideoId(song.youtube_url);
 
@@ -387,7 +762,7 @@ function playSong(song) {
 }
 
 function playNext() {
-  if (advancing) return;
+  if (advancing || endingTrip) return;
 
   const currentIndex = songs.findIndex(
     song => song.id === currentSongId
@@ -408,10 +783,12 @@ function playNext() {
   updateControls();
 }
 
+/* Delete song */
 async function deleteFinishedSong(id) {
-  if (id === null || deletingIds.has(id)) return;
+  if (id === null || deletingIds.has(id) || endingTrip) return;
 
   deletingIds.add(id);
+  renderQueue();
 
   const { error } = await db
     .from("songs")
@@ -432,8 +809,9 @@ async function deleteFinishedSong(id) {
   await loadQueue();
 }
 
+/* Finish current song */
 async function finishCurrentSong() {
-  if (advancing || currentSongId === null) return;
+  if (advancing || currentSongId === null || endingTrip) return;
 
   advancing = true;
 
@@ -446,21 +824,29 @@ async function finishCurrentSong() {
   playNext();
 }
 
+/* Start playback */
 function startPlayback() {
-  if (!playerReady || songs.length === 0) return;
+  if (!playerReady || songs.length === 0 || endingTrip) return;
 
   started = true;
   updateControls();
   playNext();
 }
 
+/* Next button */
 nextButton.addEventListener("click", async () => {
-  if (advancing) return;
+  if (advancing || endingTrip) return;
 
   if (currentSongId !== null) {
     const oldId = currentSongId;
+
     playedIds.add(oldId);
     currentSongId = null;
+
+    if (playerReady) {
+      player.stopVideo();
+    }
+
     await deleteFinishedSong(oldId);
   }
 
@@ -469,8 +855,9 @@ nextButton.addEventListener("click", async () => {
 
 startButton.addEventListener("click", startPlayback);
 
+/* Play / Pause */
 playPauseButton.addEventListener("click", () => {
-  if (!playerReady) return;
+  if (!playerReady || endingTrip) return;
 
   const state = player.getPlayerState();
 
@@ -483,6 +870,7 @@ playPauseButton.addEventListener("click", () => {
   }
 });
 
+/* YouTube player */
 function onYouTubeIframeAPIReady() {
   player = new YT.Player("player", {
     width: "100%",
@@ -504,14 +892,17 @@ function onYouTubeIframeAPIReady() {
       onStateChange: event => {
         if (
           event.data === YT.PlayerState.ENDED &&
-          started
+          started &&
+          !endingTrip
         ) {
           finishCurrentSong();
         }
       },
 
       onError: () => {
-        finishCurrentSong();
+        if (!endingTrip) {
+          finishCurrentSong();
+        }
       }
     }
   });
@@ -520,7 +911,7 @@ function onYouTubeIframeAPIReady() {
 window.onYouTubeIframeAPIReady =
   onYouTubeIframeAPIReady;
 
-// โหลดคิวเริ่มต้น แล้วเปิดการเชื่อมต่อ Realtime
+/* Initialize */
 loadQueue();
 connectRealtime();
 
