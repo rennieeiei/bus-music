@@ -97,7 +97,7 @@ button:disabled {
 .right-panel {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .qr {
@@ -157,14 +157,67 @@ button:disabled {
   background: #d34d5b;
 }
 
+/* Up Next */
+#upNext {
+  margin-top: 12px;
+  padding: 13px 16px;
+  background: #22344a;
+  border-radius: 12px;
+  border-left: 4px solid #6da6e8;
+}
+
+.up-next-label {
+  color: #80baff;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin-bottom: 7px;
+}
+
+#upNextTitle {
+  font-size: 16px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+#upNextRequester {
+  color: #aabbd0;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+/* Queue Counter */
+.queue-counter {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.counter-item {
+  flex: 1;
+  min-width: 100px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #293b52;
+  text-align: center;
+}
+
+.counter-number {
+  font-size: 25px;
+  font-weight: bold;
+  color: #35c995;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-label {
+  font-size: 12px;
+  color: #aabbd0;
+  margin-top: 4px;
+}
+
 #status {
   color: #35c995;
   margin-top: 10px;
-}
-
-#nowPlaying {
-  color: #b8c9dc;
-  margin-top: 8px;
 }
 
 /* Modal */
@@ -305,7 +358,12 @@ button:disabled {
     <button id="startButton" disabled>▶ START PLAY</button>
     <button id="endTripButton">🔴 จบทริป</button>
 
-    <div id="nowPlaying">ยังไม่ได้เล่นเพลง</div>
+    <div id="upNext">
+      <div class="up-next-label">⏭ UP NEXT</div>
+      <div id="upNextTitle">ยังไม่มีเพลงถัดไป</div>
+      <div id="upNextRequester"></div>
+    </div>
+
     <div id="status">กำลังเชื่อมต่อ...</div>
   </section>
 
@@ -319,6 +377,19 @@ button:disabled {
     </div>
 
     <h2>🎶 Song Queue</h2>
+
+    <div class="queue-counter">
+      <div class="counter-item">
+        <div class="counter-number" id="playingCount">0</div>
+        <div class="counter-label">กำลังเล่น</div>
+      </div>
+
+      <div class="counter-item">
+        <div class="counter-number" id="waitingCount">0</div>
+        <div class="counter-label">รอเล่น</div>
+      </div>
+    </div>
+
     <div class="queue" id="queue"></div>
   </aside>
 
@@ -328,9 +399,7 @@ button:disabled {
 <div class="modal-overlay" id="deleteModal">
   <div class="delete-modal">
     <div class="delete-icon">🗑️</div>
-
     <h2>ลบเพลงนี้?</h2>
-
     <p>คุณต้องการนำเพลงของ</p>
     <strong id="deleteSongName">-</strong>
     <p>ออกจากคิวเพลงใช่ไหม?</p>
@@ -346,9 +415,7 @@ button:disabled {
 <div class="modal-overlay" id="endTripModal">
   <div class="delete-modal">
     <div class="delete-icon">🚌</div>
-
     <h2>จบทริปนี้?</h2>
-
     <p>ระบบจะหยุดเพลงและลบเพลงทั้งหมด</p>
     <p>รวมถึงเพลงที่กำลังเล่นและเพลงที่รออยู่</p>
     <p style="color:#ff7777;">
@@ -376,11 +443,16 @@ const db = supabase.createClient(
 
 const queueElement = document.getElementById("queue");
 const statusElement = document.getElementById("status");
-const nowPlaying = document.getElementById("nowPlaying");
 
 const playPauseButton = document.getElementById("playPauseButton");
 const nextButton = document.getElementById("nextButton");
 const startButton = document.getElementById("startButton");
+
+const upNextTitle = document.getElementById("upNextTitle");
+const upNextRequester = document.getElementById("upNextRequester");
+
+const playingCount = document.getElementById("playingCount");
+const waitingCount = document.getElementById("waitingCount");
 
 const deleteModal = document.getElementById("deleteModal");
 const deleteSongName = document.getElementById("deleteSongName");
@@ -405,6 +477,7 @@ let queueLoadNumber = 0;
 let pendingDeleteSong = null;
 let endingTrip = false;
 
+/* Get YouTube video ID */
 function getVideoId(url) {
   try {
     const parsed = new URL(url);
@@ -434,6 +507,59 @@ function getVideoId(url) {
   }
 
   return null;
+}
+
+/* Find next song */
+function getNextSong() {
+  const currentIndex = songs.findIndex(
+    song => song.id === currentSongId
+  );
+
+  for (
+    let i = currentIndex + 1;
+    i < songs.length;
+    i++
+  ) {
+    const song = songs[i];
+
+    if (
+      getVideoId(song.youtube_url) &&
+      !playedIds.has(song.id)
+    ) {
+      return song;
+    }
+  }
+
+  return null;
+}
+
+/* Update Up Next and counters */
+function updateQueueInfo() {
+  const nextSong = getNextSong();
+
+  if (nextSong) {
+    upNextTitle.textContent = nextSong.nickname;
+    upNextRequester.textContent =
+      "ผู้ขอเพลงถัดไป";
+  } else {
+    upNextTitle.textContent = "ยังไม่มีเพลงถัดไป";
+    upNextRequester.textContent = "";
+  }
+
+  const currentExists = songs.some(
+    song => song.id === currentSongId
+  );
+
+  playingCount.textContent =
+    currentSongId !== null && currentExists ? "1" : "0";
+
+  const waitingSongs = songs.filter(song =>
+    song.id !== currentSongId &&
+    !playedIds.has(song.id) &&
+    getVideoId(song.youtube_url)
+  );
+
+  waitingCount.textContent = waitingSongs.length;
 }
 
 /* Delete song modal */
@@ -502,8 +628,6 @@ confirmDelete.addEventListener("click", async () => {
       player.stopVideo();
     }
 
-    nowPlaying.textContent = "กำลังเปลี่ยนเพลง...";
-
     await deleteFinishedSong(song.id);
 
     advancing = false;
@@ -511,7 +635,7 @@ confirmDelete.addEventListener("click", async () => {
     if (started) {
       playNext();
     } else {
-      nowPlaying.textContent = "ยังไม่ได้เล่นเพลง";
+      updateQueueInfo();
     }
 
     return;
@@ -530,21 +654,18 @@ confirmEndTrip.addEventListener("click", async () => {
   confirmEndTrip.textContent = "กำลังจบทริป...";
 
   try {
-    // หยุดการเล่นเพลง
     if (playerReady) {
       player.stopVideo();
     }
 
-    // รีเซ็ตสถานะเครื่องเล่น
     started = false;
     currentSongId = null;
     playedIds.clear();
     advancing = false;
 
-    nowPlaying.textContent = "กำลังจบทริป...";
     updateControls();
+    updateQueueInfo();
 
-    // ลบเพลงทั้งหมดจากฐานข้อมูล
     const { error } = await db
       .from("songs")
       .delete()
@@ -552,22 +673,18 @@ confirmEndTrip.addEventListener("click", async () => {
 
     if (error) throw error;
 
-    // ล้างข้อมูลคิวบนหน้าเว็บ
     songs = [];
     deletingIds.clear();
-
-    // ยกเลิกการโหลดคิวเก่าที่ยังไม่เสร็จ
     queueLoadNumber++;
 
     renderQueue();
 
-    nowPlaying.textContent = "จบทริปแล้ว 🚌";
     statusElement.textContent = "● TRIP ENDED";
     statusElement.style.color = "#35c995";
 
     endTripModal.classList.remove("show");
-
     updateControls();
+    updateQueueInfo();
 
   } catch (error) {
     console.error("End trip error:", error);
@@ -633,13 +750,21 @@ function renderQueue() {
     item.appendChild(row);
     queueElement.appendChild(item);
   });
+
+  updateQueueInfo();
 }
 
 function updateControls() {
   playPauseButton.disabled = !started || !playerReady;
-  nextButton.disabled = !started || !playerReady || songs.length === 0;
+
+  nextButton.disabled =
+    !started || !playerReady || songs.length === 0;
+
   startButton.disabled =
-    !playerReady || songs.length === 0 || started || endingTrip;
+    !playerReady ||
+    songs.length === 0 ||
+    started ||
+    endingTrip;
 }
 
 /* Load queue */
@@ -751,9 +876,6 @@ function playSong(song) {
 
   currentSongId = song.id;
 
-  nowPlaying.textContent =
-    "กำลังเล่นเพลงที่ขอโดย: " + song.nickname;
-
   renderQueue();
   updateControls();
 
@@ -761,26 +883,22 @@ function playSong(song) {
   playPauseButton.textContent = "⏸ Pause";
 }
 
+/* Play next song */
 function playNext() {
   if (advancing || endingTrip) return;
 
-  const currentIndex = songs.findIndex(
-    song => song.id === currentSongId
-  );
+  const nextSong = getNextSong();
 
-  for (let i = currentIndex + 1; i < songs.length; i++) {
-    if (
-      getVideoId(songs[i].youtube_url) &&
-      !playedIds.has(songs[i].id)
-    ) {
-      playSong(songs[i]);
-      return;
-    }
+  if (nextSong) {
+    playSong(nextSong);
+    return;
   }
 
-  nowPlaying.textContent = "จบคิวเพลงแล้ว 🎵";
+  currentSongId = null;
+
   renderQueue();
   updateControls();
+  updateQueueInfo();
 }
 
 /* Delete song */
@@ -890,6 +1008,14 @@ function onYouTubeIframeAPIReady() {
       },
 
       onStateChange: event => {
+        if (event.data === YT.PlayerState.PLAYING) {
+          playPauseButton.textContent = "⏸ Pause";
+        }
+
+        if (event.data === YT.PlayerState.PAUSED) {
+          playPauseButton.textContent = "▶ Play";
+        }
+
         if (
           event.data === YT.PlayerState.ENDED &&
           started &&
